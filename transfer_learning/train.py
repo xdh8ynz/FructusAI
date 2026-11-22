@@ -1,12 +1,10 @@
-import math
 import os
 import time
 
 import torch
+import torchvision
 from torch import nn, optim
 from torch.optim import lr_scheduler
-from torch.optim.lr_scheduler import LambdaLR
-from torchvision import models
 
 from transfer_learning.data_preparation import (
     dataloaders,
@@ -16,13 +14,12 @@ from transfer_learning.data_preparation import (
 )
 
 NUM_EPOCHS = 15
-WARMUP_EPOCHS = 3
 
 MODEL_DIRECTORY = "transfer_learning"
 
 
 # TODO: убрать dev print
-def implemented_finetuning(
+def implemented_feature_extraction(
     model,
     criterion,
     optimizer,
@@ -94,37 +91,21 @@ def implemented_finetuning(
     return model
 
 
-def learning_rate_lambda(epoch):
-    if epoch < WARMUP_EPOCHS:
-        return float(epoch) / float(max(1, WARMUP_EPOCHS))
-    progress = float(epoch - WARMUP_EPOCHS) / float(max(1, NUM_EPOCHS - WARMUP_EPOCHS))
-    return 0.5 * (1 + math.cos(math.pi * progress))
-
-
 def train_model():
-    model_convnet = models.resnet18(weights="IMAGENET1K_V1")
+    model_convnet = torchvision.models.resnet18(weights="IMAGENET1K_V1")
+
+    for parameter in model_convnet.parameters():
+        parameter.requires_grad = False
 
     num_features = model_convnet.fc.in_features
     model_convnet.fc = nn.Linear(num_features, len(classes_labels))
     model_convnet = model_convnet.to(device)
 
     criterion = nn.CrossEntropyLoss()
+    optimizer_convnet = optim.SGD(model_convnet.fc.parameters(), lr=0.001, momentum=0.9)
+    scheduler = lr_scheduler.StepLR(optimizer_convnet, step_size=7, gamma=0.1)
 
-    backbone_params = [
-        p for n, p in model_convnet.named_parameters() if not n.startswith("fc.")
-    ]
-
-    optimizer_convnet = optim.AdamW(
-        [
-            {"params": backbone_params, "lr": 1e-5},
-            {"params": model_convnet.fc.parameters(), "lr": 5e-4},
-        ],
-        weight_decay=1e-4,
-    )
-
-    scheduler = LambdaLR(optimizer_convnet, learning_rate_lambda)
-
-    model_convnet = implemented_finetuning(
+    model_convnet = implemented_feature_extraction(
         model_convnet, criterion, optimizer_convnet, scheduler, num_epochs=NUM_EPOCHS
     )
 
