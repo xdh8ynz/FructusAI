@@ -68,7 +68,7 @@ def implemented_feature_extraction(
                         optimizer.step()
 
                 running_loss += loss.item() * inputs.size(0)
-                running_corrects += torch.sum(predictions[predictions == labels.data])
+                running_corrects += torch.eq(predictions, labels.data).sum()
 
             if phase == "train":
                 scheduler.step()
