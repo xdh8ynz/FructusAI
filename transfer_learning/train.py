@@ -1,0 +1,103 @@
+import os
+import time
+
+import torch
+import torchvision
+from torch import nn, optim
+from torch.optim import lr_scheduler
+
+from transfer_learning.data_preparation import (
+    dataloaders,
+    device,
+    dataset_sizes,
+    classes_labels,
+)
+
+NUM_EPOCHS = 25
+
+
+# TODO: убрать dev print
+def implemented_feature_extraction(
+    model, criterion, optimizer, scheduler, num_epochs, model_path="model.pt"
+):
+    since = time.time()
+    print(f"НАЧАЛО РАБОТЫ МОДЕЛИ: {since}")
+
+    if os.path.exists(model_path):
+        print(f"МОДЕЛЬ УЖЕ РБЫЛА СОХРАНЕНА")
+        return model.load_state_dict(torch.load(model_path, weights_only=True))
+
+    torch.save(model.state_dict(), model_path)
+    best_accuracy = 0.0
+
+    for epoch in range(num_epochs):
+        print(f"Epoch {epoch}/{num_epochs - 1}")
+        print("-" * 10)
+
+        for phase in ["train", "val"]:
+            if phase == "train":
+                model.train()
+            else:
+                model.eval()
+
+            running_loss = 0.0
+            running_corrects = 0
+
+            for inputs, labels in dataloaders[phase]:
+                inputs = inputs.to(device)
+                labels = labels.to(device)
+
+                optimizer.zero_grad()
+
+                with torch.set_grad_enabled(phase == "train"):
+                    outputs = model(inputs)
+                    loss = criterion(outputs, labels)
+                    _, predictions = torch.max(outputs, 1)
+
+                    if phase == "train":
+                        loss.backward()
+                        optimizer.step()
+
+                running_loss += loss.item() * inputs.size(0)
+                running_corrects += torch.sum(predictions[predictions == labels.data])
+
+            if phase == "train":
+                scheduler.step()
+
+            epoch_loss = running_loss / dataset_sizes[phase]
+            epoch_accuracy = running_corrects / dataset_sizes[phase]
+
+            print(f"{phase} Loss: {epoch_loss:.4f} Accuracy: {epoch_accuracy:.4f}")
+
+            if phase == "val" and epoch_accuracy > best_accuracy:
+                best_accuracy = epoch_accuracy
+                torch.save(model.state_dict(), model_path)
+
+        print()
+
+    time_elapsed = time.time() - since
+    print(f"Training complete in {time_elapsed // 60:.0f}m {time_elapsed % 60:.0f}s")
+    print(f"Best val Acc: {best_accuracy:4f}")
+
+    return model.load_state_dict(torch.load(model_path, weights_only=True))
+
+
+def train_model():
+    model_convnet = torchvision.models.resnet18(weights="IMAGENET1K_V1")
+
+    for parameter in model_convnet.parameters():
+        parameter.requires_grad = False
+
+    num_features = model_convnet.fc.in_features
+    model_convnet.fc = nn.Linear(num_features, len(classes_labels))
+    model_convnet = model_convnet.to(device)
+
+    criterion = nn.CrossEntropyLoss()
+    optimizer_convnet = optim.SGD(model_convnet.fc.parameters(), lr=0.001, momentum=0.9)
+    scheduler = lr_scheduler.StepLR(optimizer_convnet, step_size=7, gamma=0.1)
+
+    model_convnet = implemented_feature_extraction(
+        model_convnet, criterion, optimizer_convnet, scheduler, num_epochs=NUM_EPOCHS
+    )
+
+    return model_convnet
