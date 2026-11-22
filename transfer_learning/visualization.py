@@ -4,26 +4,31 @@ import numpy as np
 import torchvision.utils
 from matplotlib import pyplot as plt
 
+from transfer_learning.constants import (
+    VISUALISATION_DIRECTORY,
+    MEAN,
+    STD,
+    DPI,
+    MIN_BATCH_SIZE,
+)
 from transfer_learning.data_preparation import dataloaders, classes_labels
-
-VISUALISATION_DIRECTORY = "visualisations"
 
 
 def show_tensor(tensor, title, filepath):
     image = tensor.numpy().transpose((1, 2, 0))
-    mean = np.array([0.485, 0.456, 0.406])
-    std = np.array([0.229, 0.224, 0.225])
+    mean = np.array(MEAN)
+    std = np.array(STD)
     image = image * std + mean
     image = np.clip(image, 0, 1)
     plt.title(title)
     plt.imshow(image)
-    plt.savefig(filepath, dpi=300, bbox_inches="tight")
+    plt.savefig(filepath, dpi=DPI, bbox_inches="tight")
 
 
-def show_batch(batchsize_size=4):
+def show_batch(minimum_batchsize=MIN_BATCH_SIZE):
     images, classes = next(iter(dataloaders["train"]))
-    images = images[:batchsize_size]
-    classes = classes[:batchsize_size]
+    images = images[:minimum_batchsize]
+    classes = classes[:minimum_batchsize]
     out = torchvision.utils.make_grid(images)
     show_tensor(
         out,

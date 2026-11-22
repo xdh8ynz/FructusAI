@@ -6,6 +6,14 @@ import torchvision
 from torch import nn, optim
 from torch.optim import lr_scheduler
 
+from transfer_learning.constants import (
+    MODEL_DIRECTORY,
+    NUM_EPOCHS,
+    LEARNING_RATE,
+    MOMENTUM,
+    LEARNING_RATE_STEP_SIZE,
+    LEARNING_RATE_GAMMA,
+)
 from transfer_learning.data_preparation import (
     dataloaders,
     device,
@@ -13,12 +21,7 @@ from transfer_learning.data_preparation import (
     classes_labels,
 )
 
-NUM_EPOCHS = 15
 
-MODEL_DIRECTORY = "transfer_learning"
-
-
-# TODO: убрать dev print
 def implemented_feature_extraction(
     model,
     criterion,
@@ -28,10 +31,8 @@ def implemented_feature_extraction(
     model_path=os.path.join(MODEL_DIRECTORY, "model.pt"),
 ):
     since = time.time()
-    print(f"НАЧАЛО РАБОТЫ МОДЕЛИ: {since}")
 
     if os.path.exists(model_path):
-        print(f"МОДЕЛЬ УЖЕ РБЫЛА СОХРАНЕНА")
         model.load_state_dict(torch.load(model_path, weights_only=True))
         return model
 
@@ -102,8 +103,12 @@ def train_model():
     model_convnet = model_convnet.to(device)
 
     criterion = nn.CrossEntropyLoss()
-    optimizer_convnet = optim.SGD(model_convnet.fc.parameters(), lr=0.001, momentum=0.9)
-    scheduler = lr_scheduler.StepLR(optimizer_convnet, step_size=7, gamma=0.1)
+    optimizer_convnet = optim.SGD(
+        model_convnet.fc.parameters(), lr=LEARNING_RATE, momentum=MOMENTUM
+    )
+    scheduler = lr_scheduler.StepLR(
+        optimizer_convnet, step_size=LEARNING_RATE_STEP_SIZE, gamma=LEARNING_RATE_GAMMA
+    )
 
     model_convnet = implemented_feature_extraction(
         model_convnet, criterion, optimizer_convnet, scheduler, num_epochs=NUM_EPOCHS
