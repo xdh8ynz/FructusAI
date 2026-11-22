@@ -15,17 +15,25 @@ from transfer_learning.data_preparation import (
 
 NUM_EPOCHS = 25
 
+MODEL_DIRECTORY = "transfer_learning"
+
 
 # TODO: убрать dev print
 def implemented_feature_extraction(
-    model, criterion, optimizer, scheduler, num_epochs, model_path="model.pt"
+    model,
+    criterion,
+    optimizer,
+    scheduler,
+    num_epochs,
+    model_path=os.path.join(MODEL_DIRECTORY, "model.pt"),
 ):
     since = time.time()
     print(f"НАЧАЛО РАБОТЫ МОДЕЛИ: {since}")
 
     if os.path.exists(model_path):
         print(f"МОДЕЛЬ УЖЕ РБЫЛА СОХРАНЕНА")
-        return model.load_state_dict(torch.load(model_path, weights_only=True))
+        model.load_state_dict(torch.load(model_path, weights_only=True))
+        return model
 
     torch.save(model.state_dict(), model_path)
     best_accuracy = 0.0
@@ -79,7 +87,8 @@ def implemented_feature_extraction(
     print(f"Training complete in {time_elapsed // 60:.0f}m {time_elapsed % 60:.0f}s")
     print(f"Best val Acc: {best_accuracy:4f}")
 
-    return model.load_state_dict(torch.load(model_path, weights_only=True))
+    model.load_state_dict(torch.load(model_path, weights_only=True))
+    return model
 
 
 def train_model():
