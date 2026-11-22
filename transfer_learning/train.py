@@ -21,6 +21,8 @@ from transfer_learning.data_preparation import (
     classes_labels,
 )
 
+loss_function = nn.CrossEntropyLoss()
+
 
 def implemented_feature_extraction(
     model,
@@ -102,7 +104,6 @@ def train_model():
     model_convnet.fc = nn.Linear(num_features, len(classes_labels))
     model_convnet = model_convnet.to(device)
 
-    criterion = nn.CrossEntropyLoss()
     optimizer_convnet = optim.SGD(
         model_convnet.fc.parameters(), lr=LEARNING_RATE, momentum=MOMENTUM
     )
@@ -111,7 +112,11 @@ def train_model():
     )
 
     model_convnet = implemented_feature_extraction(
-        model_convnet, criterion, optimizer_convnet, scheduler, num_epochs=NUM_EPOCHS
+        model_convnet,
+        loss_function,
+        optimizer_convnet,
+        scheduler,
+        num_epochs=NUM_EPOCHS,
     )
 
     return model_convnet
