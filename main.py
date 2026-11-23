@@ -8,7 +8,7 @@ from transfer_learning.visualization import show_batch, show_prediction
 if __name__ == "__main__":
     # show_batch()
     model_convnet = train_model()
-    # test_model(model_convnet, loss_function)
+    test_model(model_convnet, loss_function)
     show_prediction(
         model_convnet,
         "demonstration_dataset/my_apple.jpg",
