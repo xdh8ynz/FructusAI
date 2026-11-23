@@ -11,6 +11,6 @@ if __name__ == "__main__":
     # test_model(model_convnet, loss_function)
     show_prediction(
         model_convnet,
-        "demonstration_dataset/rotten_apple.jpeg",
+        "demonstration_dataset/my_apple.jpg",
         os.path.join(VISUALISATION_DIRECTORY, "model_prediction_image"),
     )
