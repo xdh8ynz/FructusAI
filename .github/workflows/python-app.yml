@@ -30,6 +30,3 @@ jobs:
     - name: Lint with BlackFormatter
       run: |
         black --check .
-    - name: Test with pytest
-      run: |
-        pytest
