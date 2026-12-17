@@ -19,6 +19,7 @@ from transfer_learning.data_preparation import (
     data_transforms,
     device,
 )
+from transfer_learning.model_operations import AITools
 
 
 def show_tensor(tensor, title, filepath):
@@ -45,20 +46,12 @@ def show_batch(minimum_batchsize=MIN_BATCH_SIZE):
 
 
 def show_prediction(model, image_path, save_path):
-    image = Image.open(image_path)
-    image = data_transforms["test"](image)
-    image = image.unsqueeze(0)
-    image = image.to(device)
-
-    model.eval()
-
-    with torch.no_grad():
-        outputs = model(image)
-        _, predictions = torch.max(outputs, 1)
+    image_tensor = AITools.perform_image_to_tensor(image_path)
+    prediction = AITools.get_most_probable_class(image_path=image_path, model=model)
 
     show_tensor(
-        title=f"Predicted: {classes_labels[predictions[0]]}",
-        tensor=image.cpu().data[0],
+        title=f"Predicted: {prediction}",
+        tensor=image_tensor.cpu().data[0],
         filepath=make_prediction_save_path(save_path, image_path),
     )
 
