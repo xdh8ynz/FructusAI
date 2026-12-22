@@ -251,7 +251,8 @@
         if (!response.ok)
             return;
 
-        mostProbableClass.textContent = await response.text();
+        responseContent = await response.json();
+        mostProbableClass.textContent = responseContent.response.most_probable_class;
     }
 </script>
 

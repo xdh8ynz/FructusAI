@@ -2,7 +2,7 @@ import os.path
 from http import HTTPStatus
 
 from PIL import Image
-from flask import render_template, request, Response
+from flask import render_template, request, Response, jsonify
 
 from transfer_learning.model_operations import AITools
 from transfer_learning.train import train_model
@@ -32,6 +32,7 @@ def create_routers(app):
         image.save(create_upload_path(name))
         return Response(status=HTTPStatus.OK)
 
+    # TODO: добавить извлечение вероятностей по каждому классу
     @app.post("/predict")
     def predict():
         file = request.files.get("file")
@@ -49,8 +50,15 @@ def create_routers(app):
             image_path=file_path, model=model_convnet
         )
 
-        return Response(
-            status=HTTPStatus.OK, mimetype="text/plain", response=class_prediction
+        content = {
+            "most_probable_class": class_prediction,
+            "unripe": 0.25,
+            "rotten": 0.25,
+            "fresh": 0.5,
+        }
+
+        return jsonify(
+            status=HTTPStatus.OK, mimetype="application/json", response=content
         )
 
     def create_upload_path(file_name):
