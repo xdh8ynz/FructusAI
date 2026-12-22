@@ -1,9 +1,7 @@
 import os.path
 
 import numpy as np
-import torch
 import torchvision.utils
-from PIL import Image
 from matplotlib import pyplot as plt
 
 from transfer_learning.constants import (
@@ -16,8 +14,6 @@ from transfer_learning.constants import (
 from transfer_learning.data_preparation import (
     dataloaders,
     classes_labels,
-    data_transforms,
-    device,
 )
 from transfer_learning.model_operations import AITools
 

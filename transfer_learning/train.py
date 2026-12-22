@@ -78,7 +78,9 @@ def implemented_feature_extraction(
             epoch_loss = running_loss / dataset_sizes[phase]
             epoch_accuracy = running_corrects / dataset_sizes[phase]
 
-            print(f"{phase} Loss: {epoch_loss:.4f} Accuracy: {epoch_accuracy:.4f}")
+            print(
+                f"{phase} Loss: {float(epoch_loss):.4f} Accuracy: {float(epoch_accuracy):.4f}"
+            )
 
             if phase == "val" and epoch_accuracy > best_accuracy:
                 best_accuracy = epoch_accuracy
@@ -88,7 +90,7 @@ def implemented_feature_extraction(
 
     time_elapsed = time.time() - since
     print(f"Training complete in {time_elapsed // 60:.0f}m {time_elapsed % 60:.0f}s")
-    print(f"Best val Acc: {best_accuracy:4f}")
+    print(f"Best val Acc: {float(best_accuracy):4f}")
 
     model.load_state_dict(torch.load(model_path, weights_only=True))
     return model

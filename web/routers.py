@@ -19,20 +19,27 @@ def create_routers(app):
     def index():
         return render_template("index.html")
 
-    # TODO: добавить обработку до обращения filename
     @app.post("/save_image")
     def save_image():
         file = request.files.get("file")
-        name = file.filename
-        image = Image.open(file.stream)
+        name = getattr(file, "filename", None)
+        stream = getattr(file, "stream", None)
+
+        if name is None or stream is None:
+            return Response(status=HTTPStatus.BAD_REQUEST)
+
+        image = Image.open(stream)
         image.save(create_upload_path(name))
         return Response(status=HTTPStatus.OK)
 
-    # TODO: добавить обработку до обращения filename
     @app.post("/predict")
     def predict():
         file = request.files.get("file")
-        name = file.filename
+        name = getattr(file, "filename", None)
+
+        if name is None:
+            return Response(status=HTTPStatus.BAD_REQUEST)
+
         file_path = create_upload_path(name)
 
         if not os.path.exists(file_path):
@@ -41,8 +48,6 @@ def create_routers(app):
         class_prediction = AITools.get_most_probable_class(
             image_path=file_path, model=model_convnet
         )
-
-        print(class_prediction)
 
         return Response(
             status=HTTPStatus.OK, mimetype="text/plain", response=class_prediction

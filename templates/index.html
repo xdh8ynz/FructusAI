@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Анализатор зрелости фруктов</title>
+    <title>FructusAI</title>
     <style>
         :root {
             --primary: #4caf50;
@@ -213,6 +213,11 @@
 
     input.addEventListener("change", updateImage);
     input.addEventListener("change", saveImage);
+    input.addEventListener("change", clearPrediction);
+
+    async function clearPrediction() {
+        mostProbableClass.textContent = "";
+    }
 
     async function updateImage() {
         image.src = window.URL.createObjectURL(input.files[0]);
@@ -249,4 +254,5 @@
         mostProbableClass.textContent = await response.text();
     }
 </script>
+
 </html>

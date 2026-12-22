@@ -60,7 +60,7 @@ dataset_sizes = {x: len(datasets[x]) for x in DATASET_SUBDIRECTORIES}
 classes_labels = datasets["train"].classes
 
 device = (
-    torch.accelerator.current_accelerator().type
+    getattr(torch.accelerator.current_accelerator(), "type", None)
     if torch.accelerator.is_available()
     else "cpu"
 )
