@@ -1,9 +1,11 @@
 import os.path
 from http import HTTPStatus
+from typing import Any
 
 from PIL import Image
 from flask import render_template, request, Response, jsonify
 
+from transfer_learning.data_preparation import classes_labels
 from transfer_learning.model_operations import AITools
 from transfer_learning.train import train_model
 
@@ -32,7 +34,6 @@ def create_routers(app):
         image.save(create_upload_path(name))
         return Response(status=HTTPStatus.OK)
 
-    # TODO: добавить извлечение вероятностей по каждому классу
     @app.post("/predict")
     def predict():
         file = request.files.get("file")
@@ -50,16 +51,30 @@ def create_routers(app):
             image_path=file_path, model=model_convnet
         )
 
-        content = {
-            "most_probable_class": class_prediction,
-            "unripe": 0.25,
-            "rotten": 0.25,
-            "fresh": 0.5,
-        }
+        probabilities = AITools.get_probabilities_prediction(
+            image_path=file_path, model=model_convnet
+        ).tolist()[0]
 
-        return jsonify(
-            status=HTTPStatus.OK, mimetype="application/json", response=content
+        result_prediction = create_result_prediction(
+            class_prediction=class_prediction,
+            probabilities=probabilities,
         )
 
-    def create_upload_path(file_name):
+        return jsonify(
+            status=HTTPStatus.OK,
+            mimetype="application/json",
+            response=result_prediction,
+        )
+
+    def create_upload_path(file_name: str) -> str:
         return f"static/uploads/{file_name}"
+
+    def create_result_prediction(
+        class_prediction: str, probabilities: list
+    ) -> dict[str, Any]:
+        content = {"most_probable_class": class_prediction}
+
+        for i, class_label in enumerate(classes_labels):
+            content[class_label] = probabilities[i]
+
+        return content
