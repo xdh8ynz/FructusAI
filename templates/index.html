@@ -141,6 +141,11 @@
             box-shadow: 0 6px 20px rgba(255, 152, 0, 0.45);
         }
 
+        #button-predict:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
         #button-predict:active {
             transform: translateY(0);
         }
@@ -189,7 +194,7 @@
             <label for="input" class="upload-area">
                 <div class="upload-text">Выберите изображение фрукта</div>
                 <div class="upload-hint">JPG или JPEG</div>
-                <input type="file" id="input" name="photo" accept="image/jpg, image/jpeg">
+                <input type="file" id="input" name="photo" accept="image/jpg, image/jpeg" autocomplete="false">
             </label>
         </form>
 
@@ -197,7 +202,7 @@
             <img id="image" src="" alt="Превью загруженного изображения">
         </div>
 
-        <button onclick="predict()" id="button-predict">
+        <button onclick="predict()" id="button-predict" disabled>
             Предсказать зрелость фрукта
         </button>
 
@@ -210,10 +215,21 @@
     const input = document.getElementById("input");
     const image = document.getElementById("image");
     const mostProbableClass = document.getElementById("most-probable-class");
+    const buttonPredict = document.getElementById("button-predict");
 
+    input.addEventListener("change", makePredictionButtonEnabled);
     input.addEventListener("change", updateImage);
     input.addEventListener("change", saveImage);
     input.addEventListener("change", clearPrediction);
+
+    async function makePredictionButtonEnabled() {
+        if (input.files.length > 0) {
+            buttonPredict.disabled = false;
+        }
+        else {
+            buttonPredict.disabled = true;
+        }
+    }
 
     async function clearPrediction() {
         mostProbableClass.textContent = "";
