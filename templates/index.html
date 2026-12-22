@@ -1,27 +1,210 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 
 <head>
     <meta charset="UTF-8">
-    <title>FructusAI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анализатор зрелости фруктов</title>
+    <style>
+        :root {
+            --primary: #4caf50;
+            --primary-dark: #388e3c;
+            --accent: #ff9800;
+            --accent-dark: #f57c00;
+            --bg-gradient: linear-gradient(135deg, #fef9e7 0%, #e8f5e9 100%);
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border: #e0e0e0;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 36px 32px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header h1 {
+            font-size: 26px;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .upload-area {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 20px;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            background: #fafafa;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: center;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: #f1f8e9;
+        }
+
+        .upload-area .upload-text {
+            font-weight: 500;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .upload-area .upload-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        #input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .preview-wrapper {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        #image {
+            max-width: 100%;
+            max-height: 320px;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+            display: none;
+            object-fit: contain;
+        }
+
+        #image[src]:not([src=""]) {
+            display: block;
+        }
+
+        #button-predict {
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.25s ease;
+            box-shadow: 0 4px 14px rgba(255, 152, 0, 0.35);
+        }
+
+        #button-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.45);
+        }
+
+        #button-predict:active {
+            transform: translateY(0);
+        }
+
+        #result {
+            margin-top: 22px;
+            padding: 18px 20px;
+            background: linear-gradient(135deg, #e8f5e9 0%, #fff8e1 100%);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            min-height: 20px;
+        }
+
+        #result:empty {
+            display: none;
+        }
+
+        #most-probable-class {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--primary-dark);
+            text-align: center;
+            word-wrap: break-word;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+        }
+    </style>
 </head>
 
 <body>
-    <form action="/upload" method="post" enctype="multipart/form-data">
-        <label for="input">Выберите изображение фрукта:</label>
-        <input type="file" id="input" name="photo" accept="image/jpg, image/jpeg">
-    </form>
+    <div class="container">
+        <div class="header">
+            <h1>Анализатор зрелости фруктов</h1>
+            <p>Загрузите фото, чтобы определить степень зрелости</p>
+        </div>
 
-    <img id="image" src="">
+        <form action="/upload" method="post" enctype="multipart/form-data">
+            <label for="input" class="upload-area">
+                <div class="upload-text">Выберите изображение фрукта</div>
+                <div class="upload-hint">JPG или JPEG</div>
+                <input type="file" id="input" name="photo" accept="image/jpg, image/jpeg">
+            </label>
+        </form>
 
-    <button onclick="predict()" id="button-predict">
-        Предсказать зрелость фрукта
-    </button>
+        <div class="preview-wrapper">
+            <img id="image" src="" alt="Превью загруженного изображения">
+        </div>
 
-    <div id="result">
-        <p id="most-probable-class"></p>
+        <button onclick="predict()" id="button-predict">
+            Предсказать зрелость фрукта
+        </button>
+
+        <div id="result">
+            <p id="most-probable-class"></p>
+        </div>
     </div>
-
 </body>
 <script>
     const input = document.getElementById("input");
@@ -66,5 +249,4 @@
         mostProbableClass.textContent = await response.text();
     }
 </script>
-
 </html>
