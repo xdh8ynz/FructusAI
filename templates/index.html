@@ -5,6 +5,51 @@
     <title>FructusAI</title>
 </head>
 <body>
-Hello, this is FructusAI!
+    <form action="/upload" method="post" enctype="multipart/form-data">
+      <label for="input">Выберите изображение фрукта:</label>
+      <input type="file" id="input" name="photo" accept="image/jpg, image/jpeg">
+    </form>
+
+    <img id="image" src="">
+
+        <button onclick="predict()" id="button-predict">
+        Предсказать зрелость фрукта
+    </button>
+
 </body>
+<script>
+    const input = document.getElementById("input");
+    const image = document.getElementById("image");
+
+    input.addEventListener("change", updateImage);
+    input.addEventListener("change", <saveI></saveI>mage);
+
+    async function updateImage()
+    {
+        image.src = window.URL.createObjectURL(input.files[0]);
+    }
+
+    async function saveImage()
+    {
+                 const url = new URL("/save_image", window.location.origin);
+                const data = new FormData();
+                data.append('file', input.files[0]);
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body: data
+                });
+
+                if (!response.ok)
+                    return;
+    }
+
+    async function predict()
+    {
+        console.log("PREDICT")
+
+
+
+    }
+</script>
 </html>
