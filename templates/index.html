@@ -18,6 +18,13 @@
             --border: #e0e0e0;
             --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
             --radius: 16px;
+
+            --color-unripe: #ffb300;
+            --color-unripe-light: #fff4cc;
+            --color-fresh: #4caf50;
+            --color-fresh-light: #e8f5e9;
+            --color-rotten: #e53935;
+            --color-rotten-light: #ffebee;
         }
 
         * {
@@ -144,6 +151,8 @@
         #button-predict:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
         }
 
         #button-predict:active {
@@ -152,7 +161,7 @@
 
         #result {
             margin-top: 22px;
-            padding: 18px 20px;
+            padding: 20px;
             background: linear-gradient(135deg, #e8f5e9 0%, #fff8e1 100%);
             border-radius: 12px;
             border-left: 4px solid var(--primary);
@@ -164,11 +173,135 @@
         }
 
         #most-probable-class {
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 600;
             color: var(--primary-dark);
             text-align: center;
             word-wrap: break-word;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px dashed rgba(0, 0, 0, 0.08);
+        }
+
+        .probabilities-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .probability-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: background 0.2s ease;
+        }
+
+        .probability-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .probability-row.unripe {
+            background: var(--color-unripe-light);
+        }
+
+        .probability-row.fresh {
+            background: var(--color-fresh-light);
+        }
+
+        .probability-row.rotten {
+            background: var(--color-rotten-light);
+        }
+
+        .prob-label {
+            flex: 0 0 90px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .probability-row.unripe .prob-label {
+            color: #a67100;
+        }
+
+        .probability-row.fresh .prob-label {
+            color: var(--primary-dark);
+        }
+
+        .probability-row.rotten .prob-label {
+            color: #b71c1c;
+        }
+
+        .prob-bar-wrapper {
+            flex: 1;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 999px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        progress.prob-bar {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 999px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        progress.prob-bar::-webkit-progress-bar {
+            background: transparent;
+            border-radius: 999px;
+        }
+
+        .probability-row.unripe progress.prob-bar::-webkit-progress-value {
+            background: linear-gradient(90deg, #ffd54f, var(--color-unripe));
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .probability-row.fresh progress.prob-bar::-webkit-progress-value {
+            background: linear-gradient(90deg, #81c784, var(--color-fresh));
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .probability-row.rotten progress.prob-bar::-webkit-progress-value {
+            background: linear-gradient(90deg, #ef9a9a, var(--color-rotten));
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .probability-row.unripe progress.prob-bar::-moz-progress-bar {
+            background: linear-gradient(90deg, #ffd54f, var(--color-unripe));
+            border-radius: 999px;
+        }
+
+        .probability-row.fresh progress.prob-bar::-moz-progress-bar {
+            background: linear-gradient(90deg, #81c784, var(--color-fresh));
+            border-radius: 999px;
+        }
+
+        .probability-row.rotten progress.prob-bar::-moz-progress-bar {
+            background: linear-gradient(90deg, #ef9a9a, var(--color-rotten));
+            border-radius: 999px;
+        }
+
+        .prob-value {
+            flex: 0 0 48px;
+            text-align: right;
+            font-size: 14px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-main);
         }
 
         @media (max-width: 480px) {
@@ -178,6 +311,16 @@
 
             .header h1 {
                 font-size: 22px;
+            }
+
+            .prob-label {
+                flex: 0 0 72px;
+                font-size: 13px;
+            }
+
+            .prob-value {
+                flex: 0 0 42px;
+                font-size: 13px;
             }
         }
     </style>
@@ -206,8 +349,33 @@
             Предсказать зрелость фрукта
         </button>
 
-        <div id="result">
+        <div id="result" hidden>
             <p id="most-probable-class"></p>
+            <div class="probabilities-title">Вероятности по категориям</div>
+
+            <div class="probability-row unripe">
+                <p class="prob-label" id="unripe-label">Unripe</p>
+                <div class="prob-bar-wrapper">
+                    <progress class="prob-bar" id="unripe-probability" max="1"></progress>
+                </div>
+                <span class="prob-value" id="unripe-value"></span>
+            </div>
+
+            <div class="probability-row fresh">
+                <p class="prob-label" id="fresh-label">Fresh</p>
+                <div class="prob-bar-wrapper">
+                    <progress class="prob-bar" id="fresh-probability" max="1"></progress>
+                </div>
+                <span class="prob-value" id="fresh-value"></span>
+            </div>
+
+            <div class="probability-row rotten">
+                <p class="prob-label" id="rotten-label">Rotten</p>
+                <div class="prob-bar-wrapper">
+                    <progress class="prob-bar" id="rotten-probability" max="1"></progress>
+                </div>
+                <span class="prob-value" id="rotten-value"></span>
+            </div>
         </div>
     </div>
 </body>
@@ -216,11 +384,29 @@
     const image = document.getElementById("image");
     const mostProbableClass = document.getElementById("most-probable-class");
     const buttonPredict = document.getElementById("button-predict");
+    const result = document.getElementById("result");
+    const unripeValue = document.getElementById("unripe-value");
+    const unripeProbability = document.getElementById("unripe-probability");
+    const freshValue = document.getElementById("fresh-value");
+    const freshProbability = document.getElementById("fresh-probability");
+    const rottenValue = document.getElementById("rotten-value");
+    const rottenProbability = document.getElementById("rotten-probability");
 
+    const MAX_LENGTH_FLOAT = 3;
+
+    input.addEventListener("change", hideResult);
     input.addEventListener("change", makePredictionButtonEnabled);
     input.addEventListener("change", updateImage);
     input.addEventListener("change", saveImage);
     input.addEventListener("change", clearPrediction);
+
+    async function hideResult() {
+        result.hidden = true;
+    }
+
+    async function showResult() {
+        result.hidden = false;
+    }
 
     async function makePredictionButtonEnabled() {
         if (input.files.length > 0) {
@@ -253,6 +439,23 @@
             return;
     }
 
+    function convertProbabilityToPercents(probability) {
+        return (probability * 100).toFixed(MAX_LENGTH_FLOAT)
+    }
+
+    function showResultPrediction(response) {
+        mostProbableClass.textContent = response.most_probable_class;
+
+        unripeProbability.value = response.unripe;
+        unripeValue.textContent = convertProbabilityToPercents(response.unripe) + "%";
+
+        freshProbability.value = response.fresh;
+        freshValue.textContent = convertProbabilityToPercents(response.fresh) + "%";
+
+        rottenProbability.value = response.rotten;
+        rottenValue.textContent = convertProbabilityToPercents(response.rotten) + "%";
+    }
+
     async function predict() {
         const url = new URL("/predict", window.location.origin);
 
@@ -268,7 +471,9 @@
             return;
 
         responseContent = await response.json();
-        mostProbableClass.textContent = responseContent.response.most_probable_class;
+        showResultPrediction(responseContent.response);
+
+        showResult();
     }
 </script>
 
