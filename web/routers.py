@@ -8,6 +8,7 @@ from flask import render_template, request, Response, jsonify
 from transfer_learning.data_preparation import classes_labels
 from transfer_learning.model_operations import AITools
 from transfer_learning.train import train_model
+from web.fruit_categories import get_fruit_category_translation
 
 model_convnet = train_model()
 
@@ -72,7 +73,9 @@ def create_routers(app):
     def create_result_prediction(
         class_prediction: str, probabilities: list
     ) -> dict[str, Any]:
-        content = {"most_probable_class": class_prediction}
+        content = {
+            "most_probable_class": get_fruit_category_translation(class_prediction)
+        }
 
         for i, class_label in enumerate(classes_labels):
             content[class_label] = probabilities[i]
